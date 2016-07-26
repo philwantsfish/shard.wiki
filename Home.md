@@ -6,11 +6,13 @@ Shard is a command line to test for shared passwords or weak passwords. It is ca
 
 # Getting Started
 
-* Download and run 
+* [[Download and run]]
 * Usage examples
   * [[Testing a single username and password]]
   * [[Testing a single username with many passwords]]
   * [[Testing a list of username-password pairs]]
+  * [[Running specific modules]]
+  * [[Testing a list of username-password pairs in a custom format]]
 
 # Contributing
 
