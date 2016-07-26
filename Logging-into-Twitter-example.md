@@ -9,17 +9,23 @@ Creating a module requires understanding HTML and some proficiency with a HTTP p
 * Configure a browser to use a proxy tool, such as [Burp Suite](https://portswigger.net/burp/download.html)
 * Capture a successful login request and a failed login request
 * Determine a difference between the two. Typically this is either a response code or a string
-* Send the successful login request with less headers and cookies, and determine the minimal parameters required
+* Send the successful login request with less headers and cookies, and determine the minimal parameters required. This is important because some sites require unusual headers for a login, such as a `Referer` header
 
-With the above steps done writing the module should be straight forward.
+With the above steps done writing the module will be straight forward.
+
+# Prerequisites for Twitter
+
+Investigating Twitter in Burp Suite, I found the following answers to the prerequisite:
+* The login page is `www.twitter.com`
+* The login request requires a `Content-Type` header of `application/x-www-form-urlencoded`
+* Login attempts always return a 302, a failed login contains the "login/error?username_or_email" string
+
 
 # Module development steps
 
 The steps to create a module:
 * Setting up blank module and test files
 * Add it to the `ModuleFactory`
-* Create credentials on the website
-* Determine the URI of the login page
 * Get initial cookies and login form
 * Perform the login
 * Check the login
@@ -73,17 +79,9 @@ Confirm the the module and test file are working with `sbt "test-only *TwitterMo
 
 Shard will only use modules that are created in the [ModuleFactory](https://github.com/philwantsfish/shard/blob/master/src/main/scala/fish/philwants/ModuleFactory.scala). THis object just contains a list of module class names. Add the TwitterModule to the list.
 
-## Create credentials on the website
-
-Visit Twitter and create credentials. Never use this tool to test against accounts you do not own. Add the credentials to [TestCredentials](https://github.com/philwantsfish/shard/blob/master/src/test/scala/fish/philwants/TestCredentials.scala) file.
-
-## Determine the URI of the login page
-
-Find the URI to the page with the login form. Twitter has the login form on the landing page `www.twitter.com`, often websites will have the form on `/login`
-
 ## Get initial cookies and login form
 
-Send a request to the URI with the login form:
+The login form contains the URI to login and required hidden form parameters. JSoup provides APIs to interact with forms. To get the form element first request the page with the form:
 
 ```scala
 val resp = get(uri).execute()
@@ -91,12 +89,12 @@ val resp = get(uri).execute()
 
 The `get` API is provided by `AbstractModule` that provides defaults for timeouts and the User-Agent header.
 
-The Shard framework provides 3 ways to parse the login form from the response:
+The Shard framework provides 3 ways to parse forms from responses:
 * Use the first form 
 * Find the form by id
 * Find the form by class
 
-The Twitter login form uses a class. Selecting the form element by class and update the username/password:
+The Twitter login form uses a class. We can select the form element by class and updating the username/password parameters:
 
 ```scala
 val form = resp.selectForm("form.LoginForm.js-front-signin")
@@ -106,7 +104,7 @@ val form = resp.selectForm("form.LoginForm.js-front-signin")
 
 ## Perform the login
 
-Using the form and cookies from the previous step try and login. The Twitter login requires a `Content-Type` header of `application/x-www-form-urlencoded`:
+It is typical the login flow requires cookies. Try to login using the cookies from the initial request and the form. 
 
 ```scala
 val loginResp = form
@@ -119,7 +117,7 @@ val loginResp = form
 
 ## Check the login
 
-This require always responds with a 302 redirect. We can check for a successful login by the presence of a string that only occurs during a failure:
+During the prerequisites we found a string to identity failed logins. Check the response for this indicator:
 
 ```scala
 val locationHeader = resp.header("Location")
@@ -128,7 +126,7 @@ val locationHeader = resp.header("Location")
 
 ## Testing
 
-That is all. Once the two tests pass the module is ready for a pull request.
+That is all! Once the two tests pass the module is ready for a pull request.
 
 
 
