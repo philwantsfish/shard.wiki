@@ -1,7 +1,3 @@
-***currently under construction***
-
-Welcome to the shard wiki! 
-
 Shard is a command line to test for shared passwords or weak passwords. It is capable of testing credentials on many sites at once.
 
 # Getting Started
